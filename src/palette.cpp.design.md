@@ -1,0 +1,14 @@
+# Palette profiles and selection
+
+Data creates a compact 15-color highlight grid or text profile with base colors,
+five shade rows and standard colors. A native checkbox filters available swatches
+against an explicit document-reference RGB, independent of UI theme. Automatic/no
+color remains a semantic action rather than an RGB tile. Shades resolve immediately
+to explicit RGB; there are no document-theme references.
+
+Data owns no children; FLTK parents delete them. Setters validate before replacing
+metadata and refresh visible selection/availability silently. commit refreshes then
+invokes the owner's ordinary callback with no access afterward, permitting deletion.
+Arrow navigation chooses an enabled tile by physical direction/position; it moves
+focus only. Native Enter/Space commits separately. Width/profile are fixed at
+construction; callbacks, filtering and translation are GUI-thread-only.

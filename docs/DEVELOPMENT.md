@@ -1,0 +1,30 @@
+# Build and verification
+
+Use the standard CMake target with an installed FLTK 1.4.5. No configure-time fetch,
+framework or CSS dependency is added. Source and installed consumers compile the
+same public fixture; generated builds, PNG proofs and CMake cache belong under build/.
+
+Native tests run sequentially on a display. They use synthetic colors/windows and
+explicit output paths; no system clipboard, user documents, preferences or network
+is read. Palette tests qualify silent setters/filtering, contrast reference, explicit
+automatic, invalid input, real popup Escape/commit, Button callbacks, More colors
+and anchor deletion. Modal tests inspect actual 0-255 valuators, invalid/valid hex,
+exact white/black through keyboard and native pointer-coordinate injection, private
+cancel and confirmed RGB. Standard/custom/light/dark captures are emitted for review.
+
+The RGB editor reuses Fl_Color_Chooser's existing numeric children/callbacks and
+conversion functions. Its seven-child FLTK 1.4.5 composition is checked before
+arranging those children. Native radial hue/value views and mode control are hidden;
+the new private rectangular plane and hue strip replace only those interactions.
+Numeric inputs remain parented to Fl_Color_Chooser because their callbacks rely on
+that relationship. A changed upstream layout fails with a clear error rather than
+silently reparenting fields incorrectly. Qualify new FLTK versions explicitly.
+
+Standard swatches are generated HSV samples plus a grayscale row, not Word's exact
+palette. Text profile shades are resolved RGB, not document theme roles. ICC profiles,
+wide gamut, automatic theme-derived document colors, persistent brush highlighting,
+screen-reader and non-Windows qualification remain open.
+
+Host colors use ordinary FLTK palette globals; hosts choose their scheme. Typelior
+applies fltk-css's flat native scheme separately, preserving this component's standalone
+use and LGPL-2.1-or-later license.

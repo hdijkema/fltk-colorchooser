@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.24)
+project(installed-colorchooser-test LANGUAGES CXX)
+find_package(fltk-colorchooser 0.1.0 CONFIG REQUIRED)
+add_executable(installed-colorchooser ../contracts.cpp)
+target_link_libraries(installed-colorchooser PRIVATE fltk-colorchooser::fltk-colorchooser fltk::images)
+enable_testing()
+add_test(NAME installed-colorchooser-contracts COMMAND installed-colorchooser "${CMAKE_CURRENT_BINARY_DIR}/proof")
+set_tests_properties(installed-colorchooser-contracts PROPERTIES TIMEOUT 30)
