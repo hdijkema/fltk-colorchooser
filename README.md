@@ -36,3 +36,7 @@ and the [reuse decision](docs/adr/001-native-color-component.md). Windows/MSVC i
 currently qualified; other platforms, assistive technology and ICC/wide-gamut
 color management are not qualified. Palette shades are explicit sRGB values,
 not references to a document theme. No persistent highlight-brush mode is supplied.
+
+Version 0.1.1 corrects native popup stacking inside modal dialogs.
+Synthetic Windows tests check native ownership/ordering and parent restoration,
+including when the parent is raised while its popup is open.

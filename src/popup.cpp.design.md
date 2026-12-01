@@ -15,3 +15,13 @@ teardown during browsing or callback. UI profile, contrast and translator belong
 to this control; authored data remains the host's responsibility.
 
 Initial keyboard focus follows the current swatch or automatic/no-color action rather than the contrast filter. FocusRestore handles exceptional exits without masking their error.
+
+## Modal dropdown ownership
+
+The popup explicitly calls set_modal before show, matching FLTK 1.4.5's
+own menu-window construction. Fl_Menu_Window alone does not set that flag. On
+Windows it supplies transient ownership through FLTK's native driver, keeps the
+popup above the active dialog and permits its editable/list controls to receive
+focus. Hide restores the preceding modal through FLTK; scoped focus/grab cleanup
+still runs on cancel, exceptions and anchor teardown. No global topmost flag,
+platform-specific production code or new public API is introduced.

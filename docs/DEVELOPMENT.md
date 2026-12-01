@@ -28,3 +28,20 @@ screen-reader and non-Windows qualification remain open.
 Host colors use ordinary FLTK palette globals; hosts choose their scheme. Typelior
 applies fltk-css's flat native scheme separately, preserving this component's standalone
 use and LGPL-2.1-or-later license.
+
+## Modal popup ownership
+
+The popup explicitly calls set_modal before show, matching FLTK 1.4.5's
+own menu-window construction. Fl_Menu_Window alone does not set that flag. On
+Windows it supplies transient ownership through FLTK's native driver, keeps the
+popup above the active dialog and permits its editable/list controls to receive
+focus. Hide restores the preceding modal through FLTK; scoped focus/grab cleanup
+still runs on cancel, exceptions and anchor teardown. No global topmost flag,
+platform-specific production code or new public API is introduced.
+
+A synthetic large modal parent opens the actual popup. The fixture checks
+active modal identity, Windows GW_OWNER and native stacking order after explicitly
+raising the parent with SetWindowPos. The popup must remain above its owner; close
+must restore that owner and release the grab. This tests the reported occlusion
+bug, which a capture of the popup alone cannot establish. No desktop screenshot,
+physical pointer movement or user document is involved.

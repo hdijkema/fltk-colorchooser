@@ -36,3 +36,13 @@ Portability/accessibility/color-management limits remain explicit.
 
 References: [Fl_Color_Chooser API](https://www.fltk.org/doc-1.4/classFl__Color__Chooser.html),
 [FLTK drawing/color interfaces](https://www.fltk.org/doc-1.4/drawing.html).
+
+## Modal menu correction (2026-12-01)
+
+Make or Reuse Open Source: reuse the existing FLTK modal-menu mechanism.
+Source inspection of FLTK 1.4.5 Fl_Menu.cxx shows its window_with_items
+constructor calling set_modal; Fl_Menu_Window.cxx constructors alone do not.
+The WinAPI driver creates transient ownership for modal/non-modal windows.
+Use that same mechanism instead of a Windows-only always-on-top workaround.
+Native ownership/raise-order tests cover the original reported failure.
+No new dependency, license change or document representation is needed.

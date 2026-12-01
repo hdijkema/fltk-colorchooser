@@ -29,3 +29,7 @@ FLTK parents own widgets. Data structs retain only borrowed child pointers;
 translators are copied callables. No application document or persistence state is
 kept. Native mode/layout adaptation is confined to the editor, with an explicit
 runtime composition check and a version-qualified build; see [decision](adr/001-native-color-component.md).
+
+The popup implementation also owns temporary modal-menu lifetime. The native
+contract fixture checks Windows ownership and stacking above an active dialog;
+the host does not need to implement window-order workarounds.

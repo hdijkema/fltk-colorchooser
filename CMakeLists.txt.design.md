@@ -10,3 +10,6 @@ Optional example and display-dependent contracts are ordinary targets; embedded
 consumers default to neither tests nor example. Tests emit synthetic proof PNGs
 under the explicit build directory. The separate installed consumer checks package
 discovery, headers and runtime ownership without source-target aliases.
+
+Patch SDK 0.1.1 includes corrected modal popup ownership without API/ABI
+changes. Rebuild static consumers to receive the implementation correction.

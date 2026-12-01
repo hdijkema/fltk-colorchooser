@@ -10,7 +10,11 @@ namespace {
 class Popup : public Fl_Menu_Window {
 public:
     int action = 0;
-    Popup(int x,int y,int w,int h) : Fl_Menu_Window(x,y,w,h) { clear_border(); box(FL_BORDER_BOX); }
+    Popup(int x,int y,int w,int h) : Fl_Menu_Window(x,y,w,h) {
+        // Like FLTK's native menus, participate in modal/transient ownership.
+        // Fl_Menu_Window alone would fall behind a containing modal dialog.
+        set_modal(); clear_border(); box(FL_BORDER_BOX);
+    }
     int handle(int event) override {
         if (event == FL_KEYDOWN && Fl::event_key() == FL_Escape) { action = 3; hide(); return 1; }
         if (event == FL_PUSH && (Fl::event_x_root() < x_root() || Fl::event_x_root() >= x_root()+w() ||

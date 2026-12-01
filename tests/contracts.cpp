@@ -12,6 +12,10 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#ifdef _WIN32
+#define NOMINMAX
+#include <FL/platform.H>
+#endif
 
 using namespace fltk_colorchooser;
 void require(bool condition,const char* text) { if (!condition) throw std::runtime_error(text); }
@@ -31,12 +35,22 @@ void capture(Fl_Window& window,const std::filesystem::path& path) {
     Fl::check(); std::unique_ptr<Fl_RGB_Image> image(fl_capture_window(&window,0,0,window.w(),window.h()));
     require(image && fl_write_png(path.string().c_str(),image.get()) == 0,"Cannot capture synthetic color UI");
 }
-struct PopupProbe { const char* tile; bool cancel = false, more = false, invoked = false; std::filesystem::path image; };
+struct PopupProbe { const char* tile; bool cancel = false, more = false, invoked = false; std::filesystem::path image; Fl_Window* parent = nullptr; };
 // Timed callbacks interact only with the synthetic component's grabbed popup.
 void popup_probe(void* context) {
     auto& probe = *static_cast<PopupProbe*>(context); auto* popup = Fl::grab();
     if (!popup) { Fl::add_timeout(.01,popup_probe,context); return; }
     probe.invoked = true;
+    if (probe.parent) {
+        require(Fl::modal() == popup,"Color popup did not become the active modal");
+#ifdef _WIN32
+        require(GetWindow(fl_xid(popup),GW_OWNER) == fl_xid(probe.parent),"Color popup has no native modal owner");
+        SetWindowPos(fl_xid(probe.parent),HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
+        auto above = GetWindow(fl_xid(probe.parent),GW_HWNDPREV);
+        while (above && above != fl_xid(popup)) above = GetWindow(above,GW_HWNDPREV);
+        require(above == fl_xid(popup),"Color popup fell behind its modal owner");
+#endif
+    }
     if (!probe.image.empty()) capture(*popup,probe.image);
     if (probe.cancel) key(*popup,FL_Escape);
     else {
@@ -127,9 +141,9 @@ int main(int argc,char** argv) {
         Fl::remove_timeout(popup_probe,&more); Fl::remove_timeout(dialog_probe,&nested);
         require(more.invoked && nested.invoked && !Fl::grab(),"Nested palette/dialog lifetime failed");
         {
-            Fl_Double_Window parent(300,120,"Parent modal");
+            Fl_Double_Window parent(500,500,"Parent modal");
             auto* control = new Button(20,20,160,30,"Nested color"); parent.end(); parent.set_modal(); parent.show();
-            PopupProbe parent_more{nullptr,false,true}; DialogProbe child{true};
+            PopupProbe parent_more{nullptr,false,true}; parent_more.parent = &parent; DialogProbe child{true};
             Fl::add_timeout(.01,popup_probe,&parent_more); Fl::add_timeout(.02,dialog_probe,&child);
             require(choose(*control,Kind::text,0) == Color{0x1270c0} && Fl::modal() == &parent,
                 "Nested color editor did not restore its parent modal");

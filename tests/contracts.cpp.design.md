@@ -16,3 +16,12 @@ Windows/display behavior is qualified; this is not a cross-platform, accessibili
 color-management or performance benchmark.
 
 The fixture additionally verifies palette/editor nesting inside an existing modal parent and restoration of construction/focus after an injected translator exception.
+
+## Native modal stacking regression
+
+A synthetic large modal parent opens the actual popup. The fixture checks
+active modal identity, Windows GW_OWNER and native stacking order after explicitly
+raising the parent with SetWindowPos. The popup must remain above its owner; close
+must restore that owner and release the grab. This tests the reported occlusion
+bug, which a capture of the popup alone cannot establish. No desktop screenshot,
+physical pointer movement or user document is involved.

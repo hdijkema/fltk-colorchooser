@@ -41,3 +41,7 @@ copies its captions during construction; Button retains the callable for subsequ
 popups. Captured host resources must outlive any active invocation. Widgets and
 dialogs copy labels; the library retains no application model, preference or IO.
 Scope-bound construction/focus/grab restoration also applies on exceptions.
+
+Version 0.1.1 makes anchored palettes/search popups temporary modal menus.
+They remain above the active dialog and restore its modality/focus/grab on
+close. Browsing and cancellation still do not publish a selection.
