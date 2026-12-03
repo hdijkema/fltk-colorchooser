@@ -15,3 +15,7 @@ HueStrip reuses Fl_Slider drag/keyboard/range behavior and paints a spectrum tra
 plus marker using the same native knob geometry. Draft synchronizes both controls
 after RGB/hex updates. Neither widget calls a host document command. Native tests
 verify exact white/black through both pointer and keyboard paths.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

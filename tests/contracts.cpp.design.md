@@ -25,3 +25,7 @@ raising the parent with SetWindowPos. The popup must remain above its owner; clo
 must restore that owner and release the grab. This tests the reported occlusion
 bug, which a capture of the popup alone cannot establish. No desktop screenshot,
 physical pointer movement or user document is involved.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

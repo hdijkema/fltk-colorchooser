@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-License-Identifier: LGPL-2.0-only WITH FLTK-exception
 #pragma once
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Menu_Button.H>

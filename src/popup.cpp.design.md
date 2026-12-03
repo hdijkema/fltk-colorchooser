@@ -25,3 +25,7 @@ popup above the active dialog and permits its editable/list controls to receive
 focus. Hide restores the preceding modal through FLTK; scoped focus/grab cleanup
 still runs on cancel, exceptions and anchor teardown. No global topmost flag,
 platform-specific production code or new public API is introduced.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

@@ -16,3 +16,7 @@ the nonvirtual base popup. Its callbacks fire only for a confirmed result.
 
 All calls are GUI-thread only. There is no model/storage/clipboard/network policy.
 See [API](../../API.md) for mode, ownership, keyboard and validation details.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

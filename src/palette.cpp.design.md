@@ -12,3 +12,7 @@ invokes the owner's ordinary callback with no access afterward, permitting delet
 Arrow navigation chooses an enabled tile by physical direction/position; it moves
 focus only. Native Enter/Space commits separately. Width/profile are fixed at
 construction; callbacks, filtering and translation are GUI-thread-only.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

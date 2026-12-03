@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LGPL-2.1-or-later
+// SPDX-License-Identifier: LGPL-2.0-only WITH FLTK-exception
 #pragma once
 #include <fltk_colorchooser/color_chooser.h>
 #include <FL/fl_draw.H>

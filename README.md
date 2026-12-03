@@ -1,6 +1,6 @@
 # fltk-colorchooser
 
-Native C++17/FLTK color palettes and a reusable RGB editor. LGPL-2.1-or-later.
+Native C++17/FLTK color palettes and a reusable RGB editor. LGPL-2.0-only WITH FLTK-exception.
 No document engine, CSS, database, network service or commercial component is required.
 
 - Highlight grid and text-color palette with shades, standard colors and automatic/no color.
@@ -40,3 +40,12 @@ not references to a document theme. No persistent highlight-brush mode is suppli
 Version 0.1.1 corrects native popup stacking inside modal dialogs.
 Synthetic Windows tests check native ownership/ordering and parent restoration,
 including when the parent is raised while its popup is open.
+
+## Project license
+
+Original project code is licensed under **LGPL-2.0-only WITH FLTK-exception**, matching
+FLTK's LGPL version 2 plus its exception. See [LICENSE](LICENSE) for the full
+grant and [licensing scope](docs/LICENSING.md) for third-party boundaries.
+
+fltk-colorchooser is based in part on the work of the
+[FLTK project](https://www.fltk.org/).

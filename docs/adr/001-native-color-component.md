@@ -29,7 +29,7 @@ document/UI accessibility. Palette values are ordinary 24-bit RGB with one expli
 automatic/no-fill sentinel, compatible with Typelior's existing canonical values.
 
 Only FLTK and the standard library are required. The C++17 static component follows
-the repository's LGPL-2.1-or-later grant, builds independently and has no supplier
+the repository's LGPL-2.0-only WITH FLTK-exception grant, builds independently and has no supplier
 service, proprietary SDK or engine dependency. Source/installed consumers exercise
 callbacks, cancellation, destruction, numeric ranges and white/black edge selection.
 Portability/accessibility/color-management limits remain explicit.

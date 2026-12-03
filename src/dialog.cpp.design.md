@@ -19,3 +19,7 @@ Native parents own controls. Local callback contexts and the native chooser outl
 plane/hue interaction. Group restoration is scoped/tracked; surviving prior focus
 is restored after the modal dies. No host model or IO is accessed. Tests cover tabs,
 byte ranges, invalid/valid hex, pointer/keyboard edges and nested cancellation.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.

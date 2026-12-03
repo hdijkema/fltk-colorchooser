@@ -27,7 +27,7 @@ screen-reader and non-Windows qualification remain open.
 
 Host colors use ordinary FLTK palette globals; hosts choose their scheme. Typelior
 applies fltk-css's flat native scheme separately, preserving this component's standalone
-use and LGPL-2.1-or-later license.
+use and LGPL-2.0-only WITH FLTK-exception license.
 
 ## Modal popup ownership
 

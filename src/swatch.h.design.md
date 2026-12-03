@@ -12,3 +12,7 @@ remains visible in either UI palette. Palette callbacks own selection semantics;
 these controls retain no document state. Draw functions use FLTK primitives and
 reset line style after custom borders. Theme-independent document colors remain
 separate from native chrome colors.
+
+Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
+Only the attribution header changes; behavior and API contracts remain unchanged.
+See docs/LICENSING.md for third-party boundaries.
