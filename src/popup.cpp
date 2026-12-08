@@ -23,7 +23,9 @@ public:
         if (event == FL_KEYDOWN && Fl::event_key() == FL_Escape) { action = 3; hide(); return 1; }
         if (event == FL_PUSH && (Fl::event_x_root() < x_root() || Fl::event_x_root() >= x_root()+w() ||
             Fl::event_y_root() < y_root() || Fl::event_y_root() >= y_root()+h())) { action = 3; hide(); return 1; }
-        return Fl_Menu_Window::handle(event);
+        const int handled=Fl_Menu_Window::handle(event);
+        detail::update_hover(*this,event);
+        return handled;
     }
 };
 }

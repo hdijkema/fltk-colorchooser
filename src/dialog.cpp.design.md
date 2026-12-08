@@ -23,3 +23,9 @@ byte ranges, invalid/valid hex, pointer/keyboard edges and nested cancellation.
 Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
 Only the attribution header changes; behavior and API contracts remain unchanged.
 See docs/LICENSING.md for third-party boundaries.
+
+The Standard tab uses private SwatchGroup, retaining ordinary FLTK parent/widget
+ownership. Its flat background permits bounded erase/repaint of overlapping hex
+borders; its post-dispatch coordinate hover update also handles empty hex corners.
+Draft::set repaints changed selection through Swatch::repaint, restoring neighbors
+when a thick selected border becomes thin. No new public dialog or model API.

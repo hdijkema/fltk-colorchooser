@@ -33,3 +33,8 @@ runtime composition check and a version-qualified build; see [decision](adr/001-
 The popup implementation also owns temporary modal-menu lifetime. The native
 contract fixture checks Windows ownership and stacking above an active dialog;
 the host does not need to implement window-order workarounds.
+
+Hover data flow is native move -> Palette/Popup/Standard group dispatch ->
+swatch.h coordinate resolution -> previous/new tile damage -> bounded repaint.
+No hover operation reaches the host document callback. Overlapping hex background
+restoration belongs to the component's private standard-page group.

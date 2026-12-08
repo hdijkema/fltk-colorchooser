@@ -118,6 +118,11 @@ int Palette::handle(int event) {
             return 1;
         }
     }
-    return Fl_Group::handle(event);
+    // Commit callbacks may delete this Palette; only hover dispatch needs a
+    // post-dispatch visit, never release/keyboard callback paths.
+    if (!detail::hover_event(event)) return Fl_Group::handle(event);
+    const int handled=Fl_Group::handle(event);
+    detail::update_hover(*this,event);
+    return handled;
 }
 }

@@ -3,6 +3,7 @@
 #include "colors.h"
 #include <FL/Fl_Button.H>
 #include <FL/Fl.H>
+#include <FL/Fl_Group.H>
 
 namespace fltk_colorchooser::detail {
 // Native focus/press/keyboard ownership with an actual, theme-independent RGB tile.
@@ -13,14 +14,23 @@ public:
     Swatch(int x,int y,int w,int h,Color value,bool hex = false) : Fl_Button(x,y,w,h),rgb(value),hexagon(hex) {
         box(FL_FLAT_BOX); selection_color(FL_SELECTION_COLOR); copy_tooltip(detail::hex(value).c_str());
     }
+    // A thick hex border overlaps neighboring bounding boxes. Ask the parent
+    // to restore the bounded background and all intersecting tiles together.
+    void repaint() {
+        if (hexagon && parent()) parent()->damage(FL_DAMAGE_ALL,x()-2,y()-2,w()+4,h()+4);
+        else redraw();
+    }
+    void hover(bool value) { if (hovered_ != value) { hovered_ = value; repaint(); } }
+    bool pointer_inside() const { return hexagon ? hit() : Fl::event_inside(this); }
     // Native button handling retains commit/cancel; hex corners remain unclickable.
     int handle(int event) override {
-        if (hexagon && (event == FL_PUSH || event == FL_MOVE) && !hit()) return 0;
-        if (event == FL_ENTER || event == FL_MOVE) { hovered_ = true; redraw(); }
-        if (event == FL_LEAVE || event == FL_HIDE || event == FL_DEACTIVATE) { hovered_ = false; redraw(); }
+        if (hexagon && (event == FL_PUSH || event == FL_MOVE || event == FL_ENTER) && !hit()) return 0;
+        if (event == FL_ENTER || event == FL_MOVE) hover(true);
+        if (event == FL_LEAVE || event == FL_HIDE || event == FL_DEACTIVATE) hover(false);
         if (event == FL_RELEASE && hexagon && !hit()) value(0);
         if (event == FL_KEYDOWN && Fl::event_key() == FL_Enter && active_r()) { do_callback(); return 1; }
         const int handled = Fl_Button::handle(event);
+        if (hexagon && (event == FL_FOCUS || event == FL_UNFOCUS || event == FL_PUSH || event == FL_RELEASE)) repaint();
         return event == FL_ENTER || event == FL_LEAVE || event == FL_MOVE ? 1 : handled;
     }
 protected:
@@ -65,6 +75,7 @@ class Action : public Fl_Button {
 public:
     int chip = 0; // 0: none, 1: automatic ink, 2: no highlight.
     Action(int x,int y,int w,int h) : Fl_Button(x,y,w,h) { box(FL_FLAT_BOX); selection_color(FL_SELECTION_COLOR); }
+    void hover(bool value) { if (hovered_ != value) { hovered_ = value; redraw(); } }
     // Hover never selects; Enter is an explicit action like native Space/release.
     int handle(int event) override {
         if (event == FL_ENTER || event == FL_MOVE) { hovered_ = true; redraw(); }
@@ -91,4 +102,39 @@ protected:
 private:
     bool hovered_ = false;
 };
+// FLTK intentionally freezes belowmouse while a menu owns a grab, so native
+// ENTER events have no matching LEAVE. Resolve the one hot tile from coordinates
+// on each move, including gaps and outside points; no global widget pointers.
+inline void hover_children(Fl_Group& group,bool moving,Fl_Widget*& target) {
+    for (int i=group.children();i--;) {
+        auto* child=group.child(i);
+        const bool eligible=moving && child->visible_r() && child->active_r();
+        if (auto* tile=dynamic_cast<Swatch*>(child)) {
+            const bool hot=eligible && !target && tile->pointer_inside();
+            tile->hover(hot); if (hot) target=tile;
+        } else if (auto* row=dynamic_cast<Action*>(child)) {
+            const bool hot=eligible && !target && Fl::event_inside(row);
+            row->hover(hot); if (hot) target=row;
+        } else if (auto* nested=child->as_group()) hover_children(*nested,eligible,target);
+    }
+}
+inline bool hover_event(int event) {
+    return event==FL_ENTER || event==FL_MOVE || event==FL_DRAG || event==FL_LEAVE || event==FL_HIDE || event==FL_DEACTIVATE;
+}
+inline void update_hover(Fl_Group& group,int event) {
+    if (!hover_event(event)) return;
+    Fl_Widget* target=nullptr;
+    hover_children(group,event==FL_ENTER || event==FL_MOVE || event==FL_DRAG,target);
+}
+// The standard page owns a paintable background for overlapping hexagons.
+class SwatchGroup : public Fl_Group {
+public:
+    SwatchGroup(int x,int y,int w,int h) : Fl_Group(x,y,w,h) { box(FL_FLAT_BOX); }
+    int handle(int event) override {
+        const int handled=Fl_Group::handle(event);
+        update_hover(*this,event);
+        return handled;
+    }
+};
+
 }

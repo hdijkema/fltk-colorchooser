@@ -45,3 +45,11 @@ This adds one guarded Win32 capture query through FLTK's existing platform heade
 not a global system hook or a desktop input listener. Other platforms retain the
 FLTK-grab guard and their existing native outside-click behavior; they have not
 been qualified by this Windows campaign.
+
+## Grabbed hover ownership (0.1.3)
+
+After native menu dispatch, Popup::handle calls detail::update_hover over its
+children, including the nested Palette and separate More colors action. This
+clears old hover even when the pointer leaves Palette for the action or moves
+outside the popup without clicking. FLTK's frozen belowmouse under grab is not
+used as authoritative hover state. Cancellation/ownership behavior is unchanged.

@@ -46,3 +46,25 @@ The old loop fails "Native capture loss left the color popup open". Successful
 cancellation preserves the button's color/callback count and releases its grab.
 No physical pointer movement, external window, user document or clipboard is used.
 The same contracts run in the standalone installed consumer.
+
+## Actual routed hover regression (0.1.3)
+
+The 0.1.2 direct ENTER/LEAVE test covered rectangular stroke erasure, but failed
+to represent grabbed FLTK dispatch and honeycomb overlap. check_hover_route now
+settles native show/paint messages first (UpdateWindow on Windows), moves through
+every actual tile via WM_MOUSEMOVE sent only to the fixture's own HWND, then
+returns to a gap. It compares all physical RGB bytes before and after without
+a full repaint between visits. window.make_current before capture avoids reading
+a stale graphics context from another native window. Source and installed runs
+cover grabbed text/highlight and the ungrabbed Standard editor, verify unchanged
+public palette values, and retain before/moving/after PNGs. No system pointer,
+clipboard, external window or user document is manipulated.
+
+A controlled build of the original 0.1.2 production sources with this test fails
+all three routes: 70 text, 138 standard and 15 highlight tiles retain hover ink.
+The 0.1.3 implementation restores exact original pixels on all three. Existing
+outside-press/capture-loss, nested-modal, keyboard, RGB/hex and callback tests remain.
+
+The route also requires visible hover feedback, crosses the separate More colors
+action and outer window coordinates, and then checks exact restoration in a gap.
+The current native display is 125%; this is not a full DPI/device campaign.

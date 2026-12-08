@@ -26,3 +26,23 @@ blue pixels behind. Local enter/leave paints must now reproduce the exact initia
 tile pixels without a whole-window repaint. Hover never commits or changes RGB.
 The honeycomb path retains polygon-only drawing: adjacent hexagons overlap their
 bounding rectangles, so clearing those rectangles would erase neighboring colors.
+
+## Coordinate-owned hover and overlapping hex repaint (0.1.3)
+
+FLTK freezes belowmouse while Fl::grab is active: entering a grabbed menu tile
+does not produce a matching FL_LEAVE when moving onward. update_hover therefore
+resolves at most one eligible, visible tile/action from current coordinates after
+native group dispatch. Recursive reverse child order matches FLTK stacking; gaps,
+outside points, hidden/disabled controls and leave/hide clear old hover state.
+No global or borrowed hover pointer survives an event, and browsing never commits.
+Palette, Popup and the private standard-page SwatchGroup call this same helper.
+
+Swatch::repaint damages the hexagon's bounding box plus two logical pixels on
+each side through its parent, with FL_DAMAGE_ALL. SwatchGroup has a flat background;
+FLTK clips the parent/background/neighbor repaint to the damaged window region.
+This removes the outer half of the previous thick stroke without clearing a
+neighbor's overlapping rectangle. Rectangular tiles still clear themselves.
+Draft selection and native focus/press changes use the same hex repaint path.
+This is component-private implementation: public API and widget ownership stay
+unchanged. Native routed tests cover all 70 text, 15 highlight and 138 standard
+tiles and compare exact restored physical pixels after returning to an empty gap.

@@ -58,3 +58,19 @@ Native tests preserve the original failing hover/capture-loss cases and rerun
 unchanged modal, RGB255/hex, focus, callback and anchor-lifetime checks. The installed
 consumer runs the same contracts; source native proof PNGs include the unchanged
 honeycomb editor for visual review. See adjacent source/test designs for scope.
+
+## Routed hover follow-up, 0.1.3
+
+The prior direct ENTER/LEAVE check did not qualify real grabbed-menu motion. FLTK
+1.4.5 Fl::belowmouse explicitly returns without dispatching leaves while a grab
+is active. The shared private update_hover helper resolves hover by coordinates
+after group dispatch, clearing prior tiles/actions, including in gaps/outside.
+The Standard page uses a paintable group to restore damaged hex backgrounds and
+intersecting neighbors together; damage is bounded, not an application refresh.
+
+Native tests settle the actual mapped HWND before capturing and force its drawing
+context current. WM_MOUSEMOVE traverses the real driver and groups without moving
+the system pointer. With original 0.1.2 production code all three routes fail;
+with 0.1.3 all 70/138/15 tile routes restore exact pixels. The installed consumer
+runs the same checks. This corrects the earlier incomplete hover qualification;
+Windows native/display scope applies, with no cross-platform claim.

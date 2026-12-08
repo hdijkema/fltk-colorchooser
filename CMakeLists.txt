@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(fltk-colorchooser VERSION 0.1.2 LANGUAGES CXX)
+project(fltk-colorchooser VERSION 0.1.3 LANGUAGES CXX)
 if(NOT TARGET fltk::fltk)
     find_package(FLTK 1.4.5 CONFIG REQUIRED)
 endif()

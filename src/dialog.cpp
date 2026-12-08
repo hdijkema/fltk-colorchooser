@@ -49,7 +49,7 @@ struct Draft {
         if (update_hex) hex->value(detail::hex(color).c_str());
         preview->rgb = color; preview->redraw(); error->copy_label(""); ok->activate();
         plane->redraw(); hue->value(chooser->hue()); hue->redraw();
-        for (auto* tile : tiles) { tile->selected = tile->rgb == color; tile->redraw(); }
+        for (auto* tile : tiles) { tile->selected = tile->rgb == color; tile->repaint(); }
     }
 };
 }
@@ -63,7 +63,7 @@ std::optional<Color> edit(Color current,Translate translate) {
     {
         Fl_Double_Window window(500,480); window.copy_label(detail::tr(translate,"Colors").c_str());
         auto* tabs = new Fl_Tabs(12,12,350,448);
-        auto* standard = new Fl_Group(12,42,350,418); standard->copy_label(detail::tr(translate,"Standard").c_str());
+        auto* standard = new detail::SwatchGroup(12,42,350,418); standard->copy_label(detail::tr(translate,"Standard").c_str());
         std::vector<detail::Swatch*> tiles;
         constexpr int radius = 6;
         for (int row = -radius; row <= radius; ++row) for (int col = -radius; col <= radius; ++col) {

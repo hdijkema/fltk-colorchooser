@@ -19,3 +19,6 @@ changes. Rebuild static consumers to receive the implementation correction.
 The private rectangular hover paint and lost-capture popup cancellation fixes
 retain public API/ABI and existing dependencies. Static consumers relink to receive
 them. Windows source/example and installed contracts cover the native behavior.
+
+Version 0.1.3 supplies coordinate-owned hover and bounded overlapping-hex repaint.
+No public headers, target names, dependency or install layout changes.

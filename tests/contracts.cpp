@@ -32,16 +32,16 @@ void key(Fl_Widget& widget,int value) {
     const int old = Fl::e_keysym; Fl::e_keysym = value; widget.handle(FL_KEYDOWN); Fl::e_keysym = old;
 }
 void capture(Fl_Window& window,const std::filesystem::path& path) {
-    Fl::check(); std::unique_ptr<Fl_RGB_Image> image(fl_capture_window(&window,0,0,window.w(),window.h()));
+    Fl::check(); window.make_current(); std::unique_ptr<Fl_RGB_Image> image(fl_capture_window(&window,0,0,window.w(),window.h()));
     require(image && fl_write_png(path.string().c_str(),image.get()) == 0,"Cannot capture synthetic color UI");
 }
 // Repainting a hovered tile locally must restore its original pixels on leave,
 // without relying on a later whole-window redraw to erase the thick border.
 void check_hover(Fl_Window& window,Fl_Widget& tile,const std::filesystem::path& output) {
-    Fl::flush();
+    Fl::flush(); window.make_current();
     std::unique_ptr<Fl_RGB_Image> before(fl_capture_window(&window,0,0,window.w(),window.h()));
     tile.handle(FL_ENTER); Fl::flush();
-    tile.handle(FL_LEAVE); Fl::flush();
+    tile.handle(FL_LEAVE); Fl::flush(); window.make_current();
     std::unique_ptr<Fl_RGB_Image> after(fl_capture_window(&window,0,0,window.w(),window.h()));
     require(before && after && before->d()==3 && after->d()==3,"Cannot capture hover pixels");
     const double density=double(before->data_w())/window.w();
@@ -57,6 +57,70 @@ void check_hover(Fl_Window& window,Fl_Widget& tile,const std::filesystem::path& 
         fl_write_png((output/"hover-after.png").string().c_str(),after.get());
     }
     require(equal,"Leaving a color swatch retained hover border pixels");
+}
+int hover_failures=0;
+// Route real mouse moves through the native window and FLTK groups. A grabbed
+// menu deliberately suppresses FL_LEAVE; direct tile ENTER/LEAVE misses that case.
+void move_pointer(Fl_Window& window,int x,int y) {
+#ifdef _WIN32
+    const auto scale=Fl::screen_scale(window.screen_num());
+    SendMessageW(fl_xid(&window),WM_MOUSEMOVE,0,MAKELPARAM(static_cast<int>(x*scale),static_cast<int>(y*scale)));
+#else
+    const int old_x=Fl::e_x,old_y=Fl::e_y,old_rx=Fl::e_x_root,old_ry=Fl::e_y_root;
+    Fl::e_x=x; Fl::e_y=y; Fl::e_x_root=window.x_root()+x; Fl::e_y_root=window.y_root()+y;
+    Fl::handle(FL_MOVE,&window);
+    Fl::e_x=old_x; Fl::e_y=old_y; Fl::e_x_root=old_rx; Fl::e_y_root=old_ry;
+#endif
+    Fl::flush();
+}
+// After visiting every tile and returning to a gap, every pixel must match the
+// original settled palette. The pointer never moves outside this owned fixture.
+void check_hover_route(Fl_Window& window,Fl_Group& group,const std::filesystem::path& output,const char* name) {
+    Fl::check();
+#ifdef _WIN32
+    UpdateWindow(fl_xid(&window));
+#endif
+    const int gap_x=group.x()+4,gap_y=group.y()+group.h()-4;
+    move_pointer(window,gap_x,gap_y); window.redraw(); Fl::flush(); window.make_current();
+    std::unique_ptr<Fl_RGB_Image> before(fl_capture_window(&window,0,0,window.w(),window.h()));
+    const auto* palette=dynamic_cast<Palette*>(&group);
+    const auto selected=palette ? palette->selected_color() : automatic;
+    int visited=0;
+    for(int i=0;i<group.children();++i) {
+        auto* tile=group.child(i);
+        if(!tile->tooltip() || tile->tooltip()[0]!='#' || !tile->active_r()) continue;
+        move_pointer(window,tile->x()+tile->w()/2,tile->y()+tile->h()/2);
+        ++visited;
+        if(visited==2) {
+            window.make_current();
+            std::unique_ptr<Fl_RGB_Image> moving(fl_capture_window(&window,0,0,window.w(),window.h()));
+            require(before && moving && before->d()==3 && moving->d()==3,"Missing active hover capture");
+            const int stride=before->ld() ? before->ld() : before->data_w()*3;
+            const int moving_stride=moving->ld() ? moving->ld() : moving->data_w()*3;
+            bool changed=false;
+            for(int y=0;y<before->data_h();++y) for(int x=0;x<before->data_w()*3;++x)
+                changed=changed || before->data()[0][y*stride+x]!=moving->data()[0][y*moving_stride+x];
+            require(changed,"Native mouse route did not display hover feedback");
+            fl_write_png((output/(std::string(name)+"-moving.png")).string().c_str(),moving.get());
+        }
+    }
+    // Crossing a popup's More colors row and its outer bounds must also clear
+    // tile hover without committing or dismissing on mere motion.
+    if (palette) move_pointer(window,window.w()/2,window.h()-16);
+    move_pointer(window,window.w()+8,window.h()+8);
+    move_pointer(window,gap_x,gap_y); window.make_current();
+    std::unique_ptr<Fl_RGB_Image> after(fl_capture_window(&window,0,0,window.w(),window.h()));
+    require(visited>10 && before && after && before->d()==3 && after->d()==3,"Missing native multi-tile hover capture");
+    const int stride=before->ld() ? before->ld() : before->data_w()*3;
+    const int after_stride=after->ld() ? after->ld() : after->data_w()*3;
+    bool equal=true;
+    for(int y=0;y<before->data_h();++y) for(int x=0;x<before->data_w()*3;++x)
+        equal=equal && before->data()[0][y*stride+x]==after->data()[0][y*after_stride+x];
+    fl_write_png((output/(std::string(name)+"-before.png")).string().c_str(),before.get());
+    fl_write_png((output/(std::string(name)+"-after.png")).string().c_str(),after.get());
+    if (!equal) { ++hover_failures; std::cerr << name << ": native multi-tile mouse route retained hover pixels\n"; }
+    require(!palette || palette->selected_color()==selected,"Native hover route authored a color");
+    std::cout << name << ": visited " << visited << " tiles, exact restored pixels=" << equal << '\n';
 }
 struct PopupProbe { const char* tile; bool cancel = false, more = false, invoked = false; std::filesystem::path image; Fl_Window* parent = nullptr; };
 // Timed callbacks interact only with the synthetic component's grabbed popup.
@@ -74,7 +138,11 @@ void popup_probe(void* context) {
         require(above == fl_xid(popup),"Color popup fell behind its modal owner");
 #endif
     }
-    if (!probe.image.empty()) capture(*popup,probe.image);
+    if (!probe.image.empty()) {
+        auto* palette=dynamic_cast<Palette*>(popup->child(0)); require(palette,"Missing popup palette");
+        check_hover_route(*popup,*palette,probe.image.parent_path(),palette->h()>200 ? "grabbed-text-hover" : "grabbed-highlight-hover");
+        capture(*popup,probe.image);
+    }
     if (probe.cancel) key(*popup,FL_Escape);
     else {
         auto* tile = find(*popup,probe.more ? "More colors..." : probe.tile);
@@ -117,7 +185,10 @@ void dialog_probe(void* context) {
     Fl_Tabs* tabs = nullptr; Fl_Color_Chooser* chooser = nullptr;
     for (int i = 0; i < dialog->children(); ++i) if (auto* p = dynamic_cast<Fl_Tabs*>(dialog->child(i))) tabs = p;
     require(tabs,"Missing color tabs");
-    if (!probe.image.empty()) capture(*dialog,probe.image.parent_path()/"standard-colors.png");
+    if (!probe.image.empty()) {
+        check_hover_route(*dialog,*tabs->value()->as_group(),probe.image.parent_path(),"honeycomb-hover");
+        capture(*dialog,probe.image.parent_path()/"standard-colors.png");
+    }
     auto* custom = find(*dialog,"Custom"); require(custom,"Missing Custom tab"); tabs->value(custom);
     for (int i = 0; i < custom->as_group()->children(); ++i) if (auto* p = dynamic_cast<Fl_Color_Chooser*>(custom->as_group()->child(i))) chooser = p;
     require(chooser && chooser->mode() == 1,"RGB editor does not default to 0..255");
@@ -219,7 +290,7 @@ int main(int argc,char** argv) {
         Fl::background(36,39,44); Fl::foreground(241,241,241); Fl::background2(30,32,36);
         PopupProbe dark{nullptr,true,false,false,output/"highlight-dark.png"}; Fl::add_timeout(.01,popup_probe,&dark);
         require(!choose(*anchor,Kind::highlight,0xffff00),"Dark palette cancel changed value"); Fl::remove_timeout(popup_probe,&dark);
-        window.hide(); std::cout << "PASS palette values/filtering, commit/cancel, RGB255/hex and nested dialogs\n";
+        window.hide(); require(!hover_failures,"Native multi-tile mouse routes retained hover pixels"); std::cout << "PASS palette values/filtering, commit/cancel, RGB255/hex and nested dialogs\n";
         return 0;
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
 }

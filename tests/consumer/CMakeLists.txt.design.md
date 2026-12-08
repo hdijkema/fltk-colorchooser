@@ -14,3 +14,6 @@ stacking fixture against the installed archive and public headers.
 The consumer requires 0.1.2 and compiles the shared public-API/native contracts
 against installed exports, including local hover pixels and cancellation after
 native capture loss. It does not use a source-tree target alias.
+
+The installed package minimum is 0.1.3. The consumer compiles the same routed
+native hover and cancellation contracts against the exported static target.
