@@ -29,3 +29,19 @@ platform-specific production code or new public API is introduced.
 Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
 Only the attribution header changes; behavior and API contracts remain unchanged.
 See docs/LICENSING.md for third-party boundaries.
+
+## Cancellation after lost capture (0.1.2)
+
+The existing outside-press handler cancels ordinary clicks beyond the popup. The
+bounded choose loop now also cancels when its FLTK grab is lost; on Windows it
+checks that the GUI thread still has native mouse capture (GetCapture). Windows
+can release capture before an outside click reaches this application, leaving
+the old loop waiting with a visible popup and no event to dismiss it. The check
+runs after the existing 50 ms wait and never converts cancellation into a color
+commit. Existing tracked anchor, prior grab, modal and focus restoration remains
+the only teardown path. More colors and confirmed choices retain their actions.
+
+This adds one guarded Win32 capture query through FLTK's existing platform header,
+not a global system hook or a desktop input listener. Other platforms retain the
+FLTK-grab guard and their existing native outside-click behavior; they have not
+been qualified by this Windows campaign.

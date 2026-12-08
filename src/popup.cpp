@@ -4,6 +4,10 @@
 #include <FL/Fl_Menu_Window.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl.H>
+#ifdef _WIN32
+#define NOMINMAX
+#include <FL/platform.H>
+#endif
 
 namespace fltk_colorchooser {
 namespace {
@@ -60,7 +64,16 @@ std::optional<Color> choose(Fl_Widget& anchor,Kind kind,Color current,Translate 
         }
         if (focus) focus->take_focus(); else palette->take_focus();
         Fl::grab(&popup);
-        while (!alive.deleted() && anchor.visible_r() && anchor.active_r() && !popup.action && popup.shown()) Fl::wait(.05);
+        while (!alive.deleted() && anchor.visible_r() && anchor.active_r() && !popup.action && popup.shown()) {
+            Fl::wait(.05);
+            // Losing native capture can prevent the outside press from ever
+            // reaching FLTK. Treat that loss as cancellation, like a menu.
+            bool captured = Fl::grab() == &popup;
+#ifdef _WIN32
+            captured = captured && GetCapture() != nullptr;
+#endif
+            if (!popup.action && !captured) popup.action = 3;
+        }
         if (!alive.deleted() && anchor.visible_r() && popup.action == 1) chosen = palette->selected_color();
     } catch (...) { restore(); throw; }
     restore();

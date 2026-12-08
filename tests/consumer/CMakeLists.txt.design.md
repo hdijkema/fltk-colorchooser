@@ -8,3 +8,9 @@ static dependency propagation and actual popup/editor lifetime.
 
 The consumer now requires 0.1.1 and runs the same native modal ownership/
 stacking fixture against the installed archive and public headers.
+
+## Corrected palette package
+
+The consumer requires 0.1.2 and compiles the shared public-API/native contracts
+against installed exports, including local hover pixels and cancellation after
+native capture loss. It does not use a source-tree target alias.

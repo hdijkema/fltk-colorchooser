@@ -28,7 +28,7 @@ ctest --test-dir build/native -C Release --output-on-failure
 cmake --install build/native --config Release --prefix build/install
 ```
 
-Consumers use `find_package(fltk-colorchooser 0.1 CONFIG REQUIRED)` and link
+Consumers use `find_package(fltk-colorchooser 0.1.2 CONFIG REQUIRED)` and link
 `fltk-colorchooser::fltk-colorchooser`. Source consumers may use add_subdirectory.
 
 See [API](API.md), [modules](docs/MODULES.md), [development](docs/DEVELOPMENT.md)
@@ -49,3 +49,7 @@ grant and [licensing scope](docs/LICENSING.md) for third-party boundaries.
 
 fltk-colorchooser is based in part on the work of the
 [FLTK project](https://www.fltk.org/).
+
+Version 0.1.2 clears stale rectangular hover outlines and cancels an open palette
+when native Windows mouse capture is lost, retaining color values on cancellation.
+Rebuild static applications after installing the patch.

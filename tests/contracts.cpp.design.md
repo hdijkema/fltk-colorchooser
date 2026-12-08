@@ -29,3 +29,20 @@ physical pointer movement or user document is involved.
 Licensing: the owner-approved project grant is now LGPL-2.0-only WITH FLTK-exception.
 Only the attribution header changes; behavior and API contracts remain unchanged.
 See docs/LICENSING.md for third-party boundaries.
+
+## Hover and cancellation regression (0.1.2)
+
+check_hover captures a settled test-owned window, sends enter/leave to two real
+rectangular palette tiles and compares the tile's physical RGB bytes before and
+after local painting. The old implementation fails "Leaving a color swatch
+retained hover border pixels"; no pixel tolerance or full redraw hides the defect.
+Existing callback-count and automatic-selection checks guard silent browsing.
+
+DismissProbe posts Windows down/up messages to an unoccupied point in the owned
+parent outside the popup, exercising native coordinate translation and routing.
+A separate Windows probe releases capture while the popup is open. An Escape
+watchdog bounds a failed test and marks it as failure, not successful dismissal.
+The old loop fails "Native capture loss left the color popup open". Successful
+cancellation preserves the button's color/callback count and releases its grab.
+No physical pointer movement, external window, user document or clipboard is used.
+The same contracts run in the standalone installed consumer.

@@ -26,6 +26,9 @@ public:
 protected:
     // RGB ink stays distinct from hover chrome and from disabled filter feedback.
     void draw() override {
+        // Erase the previous thick rectangular outline. Honeycomb bounding
+        // rectangles overlap neighboring hexagons and must stay unpainted.
+        if (!hexagon) draw_box(FL_FLAT_BOX,color());
         const bool dim = !active_r() && dim_when_inactive;
         const auto fill = dim ? fl_color_average(native(rgb),color(),.25f) : native(rgb);
         const bool hot = hovered_ || selected || value() || Fl::focus() == this;

@@ -35,6 +35,29 @@ void capture(Fl_Window& window,const std::filesystem::path& path) {
     Fl::check(); std::unique_ptr<Fl_RGB_Image> image(fl_capture_window(&window,0,0,window.w(),window.h()));
     require(image && fl_write_png(path.string().c_str(),image.get()) == 0,"Cannot capture synthetic color UI");
 }
+// Repainting a hovered tile locally must restore its original pixels on leave,
+// without relying on a later whole-window redraw to erase the thick border.
+void check_hover(Fl_Window& window,Fl_Widget& tile,const std::filesystem::path& output) {
+    Fl::flush();
+    std::unique_ptr<Fl_RGB_Image> before(fl_capture_window(&window,0,0,window.w(),window.h()));
+    tile.handle(FL_ENTER); Fl::flush();
+    tile.handle(FL_LEAVE); Fl::flush();
+    std::unique_ptr<Fl_RGB_Image> after(fl_capture_window(&window,0,0,window.w(),window.h()));
+    require(before && after && before->d()==3 && after->d()==3,"Cannot capture hover pixels");
+    const double density=double(before->data_w())/window.w();
+    const int left=static_cast<int>(tile.x()*density),top=static_cast<int>(tile.y()*density);
+    const int right=static_cast<int>((tile.x()+tile.w())*density),bottom=static_cast<int>((tile.y()+tile.h())*density);
+    const int stride=before->ld() ? before->ld() : before->data_w()*3;
+    const int after_stride=after->ld() ? after->ld() : after->data_w()*3;
+    bool equal=true;
+    for(int y=top;y<bottom;++y) for(int x=left*3;x<right*3;++x)
+        equal=equal && before->data()[0][y*stride+x]==after->data()[0][y*after_stride+x];
+    if(!equal) {
+        fl_write_png((output/"hover-before.png").string().c_str(),before.get());
+        fl_write_png((output/"hover-after.png").string().c_str(),after.get());
+    }
+    require(equal,"Leaving a color swatch retained hover border pixels");
+}
 struct PopupProbe { const char* tile; bool cancel = false, more = false, invoked = false; std::filesystem::path image; Fl_Window* parent = nullptr; };
 // Timed callbacks interact only with the synthetic component's grabbed popup.
 void popup_probe(void* context) {
@@ -59,6 +82,33 @@ void popup_probe(void* context) {
     }
 }
 struct DialogProbe { bool accept, invalid = false, invoked = false; std::filesystem::path image; };
+struct DismissProbe { Fl_Window* parent; bool capture_loss=false,invoked=false,forced=false; };
+// Bound a failed cancellation test; Escape is cleanup, never passing evidence.
+void dismiss_fallback(void* context) {
+    auto& probe=*static_cast<DismissProbe*>(context);
+    if(auto* popup=Fl::grab()) { probe.forced=true; key(*popup,FL_Escape); }
+}
+// Exercise the real Windows message translation/capture path without moving the
+// desktop pointer or sending input to any window outside this synthetic fixture.
+void dismiss_probe(void* context) {
+    auto& probe=*static_cast<DismissProbe*>(context); auto* popup=Fl::grab();
+    if(!popup) { Fl::add_timeout(.01,dismiss_probe,context); return; }
+    probe.invoked=true;
+    Fl::add_timeout(.2,dismiss_fallback,context);
+#ifdef _WIN32
+    if(probe.capture_loss) ReleaseCapture();
+    else {
+        const auto scale=Fl::screen_scale(probe.parent->screen_num());
+        const auto point=MAKELPARAM(static_cast<int>((probe.parent->w()-5)*scale),static_cast<int>((probe.parent->h()-5)*scale));
+        PostMessageW(fl_xid(probe.parent),WM_LBUTTONDOWN,MK_LBUTTON,point);
+        PostMessageW(fl_xid(probe.parent),WM_LBUTTONUP,0,point);
+    }
+#else
+    const int old_x=Fl::e_x_root,old_y=Fl::e_y_root;
+    Fl::e_x_root=popup->x_root()-10; Fl::e_y_root=popup->y_root()-10;
+    popup->handle(FL_PUSH); Fl::e_x_root=old_x; Fl::e_y_root=old_y;
+#endif
+}
 // Drive private draft edits and real native byte fields inside the modal loop.
 void dialog_probe(void* context) {
     auto& probe = *static_cast<DialogProbe*>(context); auto* dialog = Fl::modal();
@@ -110,6 +160,10 @@ int main(int argc,char** argv) {
         palette->contrast_only(false); find(*palette,"#C00000")->do_callback();
         require(commits == 1 && palette->selected_color() == 0xc00000,"Swatch did not commit once");
         find(*palette,"Automatic")->do_callback(); require(commits == 2 && palette->selected_color() == automatic,"Automatic collapsed to black");
+        anchor->take_focus(); Fl::check();
+        check_hover(window,*find(*palette,"#4472C4"),output);
+        check_hover(window,*find(*palette,"#ED7D31"),output);
+        require(commits==2 && palette->selected_color()==automatic,"Hover authored a color selection");
         bool rejected = false; try { palette->selected_color(automatic+1); } catch (const std::invalid_argument&) { rejected = true; }
         require(rejected && palette->selected_color() == automatic,"Invalid setter damaged selection");
         anchor->take_focus(); auto* saved_focus = Fl::focus(); auto* saved_group = Fl_Group::current();
@@ -129,6 +183,16 @@ int main(int argc,char** argv) {
         PopupProbe button_cancel{nullptr,true}; Fl::add_timeout(.01,popup_probe,&button_cancel);
         anchor->open(); Fl::remove_timeout(popup_probe,&button_cancel);
         require(button_commits == 1 && anchor->selected_color() == 0xc00000,"Button cancellation changed its value or emitted a callback");
+        DismissProbe outside{&window}; Fl::add_timeout(.01,dismiss_probe,&outside);
+        anchor->open(); Fl::remove_timeout(dismiss_probe,&outside); Fl::remove_timeout(dismiss_fallback,&outside);
+        require(outside.invoked && !outside.forced && !Fl::grab() && button_commits==1 && anchor->selected_color()==0xc00000,
+            "Outside press did not cancel silently and release the popup");
+#ifdef _WIN32
+        DismissProbe lost{&window,true}; Fl::add_timeout(.01,dismiss_probe,&lost);
+        anchor->open(); Fl::remove_timeout(dismiss_probe,&lost); Fl::remove_timeout(dismiss_fallback,&lost);
+        require(lost.invoked && !lost.forced && !Fl::grab() && button_commits==1 && anchor->selected_color()==0xc00000,
+            "Native capture loss left the color popup open");
+#endif
         PopupProbe select{"#FFFF00"}; Fl::add_timeout(.01,popup_probe,&select);
         require(choose(*anchor,Kind::highlight,automatic) == Color{0xffff00},"Highlight selection failed"); Fl::remove_timeout(popup_probe,&select);
         DialogProbe reject{false}; Fl::add_timeout(.01,dialog_probe,&reject);

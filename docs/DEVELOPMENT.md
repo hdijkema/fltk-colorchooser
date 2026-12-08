@@ -45,3 +45,16 @@ raising the parent with SetWindowPos. The popup must remain above its owner; clo
 must restore that owner and release the grab. This tests the reported occlusion
 bug, which a capture of the popup alone cannot establish. No desktop screenshot,
 physical pointer movement or user document is involved.
+
+## Palette repaint/cancellation patch, 0.1.2
+
+Rectangular swatches clear their old outline before painting; honeycomb polygons
+keep their existing overlap-aware drawing. The popup retains ordinary outside
+press handling and additionally detects a lost FLTK grab/native Windows capture
+inside its existing bounded wait loop. Cancellation remains silent. No public
+API, document dependency, global hook or persistent state is introduced.
+
+Native tests preserve the original failing hover/capture-loss cases and rerun
+unchanged modal, RGB255/hex, focus, callback and anchor-lifetime checks. The installed
+consumer runs the same contracts; source native proof PNGs include the unchanged
+honeycomb editor for visual review. See adjacent source/test designs for scope.

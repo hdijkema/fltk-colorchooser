@@ -13,3 +13,9 @@ discovery, headers and runtime ownership without source-target aliases.
 
 Patch SDK 0.1.1 includes corrected modal popup ownership without API/ABI
 changes. Rebuild static consumers to receive the implementation correction.
+
+## Patch package 0.1.2
+
+The private rectangular hover paint and lost-capture popup cancellation fixes
+retain public API/ABI and existing dependencies. Static consumers relink to receive
+them. Windows source/example and installed contracts cover the native behavior.
